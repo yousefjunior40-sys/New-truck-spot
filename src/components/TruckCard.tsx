@@ -11,7 +11,7 @@ interface TruckCardProps {
 const TruckCard = ({ truck }: TruckCardProps) => (
   <Link
     to={`/trucks/${truck.id}`}
-    className="group block rounded-xl overflow-hidden bg-card shadow-card hover:shadow-elevated transition-all duration-300 hover:-translate-y-1.5"
+ className="group block rounded-xl overflow-hidden bg-gray-50 shadow-card hover:shadow-elevated transition-all duration-300 hover:-translate-y-1.5"
   >
     <div className="relative h-44 overflow-hidden">
       <img
@@ -30,7 +30,7 @@ const TruckCard = ({ truck }: TruckCardProps) => (
           Closed
         </span>
       )}
-      <span className="absolute top-3 right-3 px-2.5 py-1 bg-card/90 backdrop-blur-sm text-foreground text-xs font-semibold rounded-full">
+      <span className="absolute top-3 right-3 px-2.5 py-1 bg-[#FFF8F1]/90 backdrop-blur-sm text-foreground text-xs font-semibold rounded-full">
         {truck.priceRange}
       </span>
     </div>
