@@ -15,11 +15,12 @@ const TruckCard = ({ truck }: TruckCardProps) => (
   >
     <div className="relative h-44 overflow-hidden">
       <img
-        src={truck.image}
-        alt={truck.name}
-        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
-        loading="lazy"
-      />
+  src={truck.image}
+  alt={truck.name}
+  onError={() => console.log("Image Error:", truck.image)}
+  onLoad={() => console.log("Loaded:", truck.image)}
+  className="w-full h-full object-cover"
+/>
       <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
       {truck.isOpen ? (
         <span className="absolute top-3 left-3 px-2.5 py-1 bg-secondary text-secondary-foreground text-xs font-semibold rounded-full shadow-sm">

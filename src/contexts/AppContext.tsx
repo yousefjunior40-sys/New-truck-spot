@@ -245,8 +245,8 @@ function buildSeedData(): AppData {
       description: 'Authentic French crepes, both sweet and savory. Made with imported French flour.',
       cuisine: 'French',
       ownerId: 'user_vendor4',
-      image: 'https://images.unsplash.com/photo-1506084868230-bb9d95c24759?auto=format&fit=crop&w=600&h=400&q=80',
-      images: ['https://images.unsplash.com/photo-1506084868230-bb9d95c24759?auto=format&fit=crop&w=600&h=400&q=80'],
+      image: 'https://images.unsplash.com/photo-1683731512622-2d18dad8999d?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+      images: ['https://images.unsplash.com/photo-1683731512622-2d18dad8999d?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'],
       rating: 4.7,
       reviewCount: 189,
       priceRange: '$$',
@@ -263,7 +263,7 @@ function buildSeedData(): AppData {
       createdAt: '2025-02-10T00:00:00Z',
       menu: [
         { id: 'c1', name: 'Nutella Banana Crepe', description: 'Classic Nutella with fresh banana slices', price: 8.99, image: 'https://images.unsplash.com/photo-1587314168485-3236d6710814?w=300&h=200&fit=crop', category: 'Mains', popular: true, available: true },
-        { id: 'c2', name: 'Ham & Cheese Crepe', description: 'Savory crepe with ham, gruyère, and béchamel', price: 10.99, image: 'https://images.unsplash.com/photo-1621303837875-09b9d3e89657?auto=format&fit=crop&w=600&h=400&q=80', category: 'Mains', available: true },
+        { id: 'c2', name: 'Ham & Cheese Crepe', description: 'Savory crepe with ham, gruyère, and béchamel', price: 10.99, image: 'https://images.unsplash.com/photo-1647563186842-64d898764d5e?q=80&w=1974&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D', category: 'Mains', available: true },
         { id: 'c3', name: 'Mixed Berry Crepe', description: 'Strawberries, blueberries, and whipped cream', price: 9.99, image: 'https://images.unsplash.com/photo-1484723091739-30a097e8f929?w=300&h=200&fit=crop', category: 'Desserts', popular: true, available: true },
         { id: 'c4', name: 'French Hot Chocolate', description: 'Rich, thick European-style hot chocolate', price: 4.99, image: 'https://images.unsplash.com/photo-1542990253-0d0f5be5f0ed?w=300&h=200&fit=crop', category: 'Drinks', available: true },
       ],
@@ -331,7 +331,8 @@ function buildSeedData(): AppData {
   const yesterday = new Date(Date.now() - 86400000).toISOString();
   const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString();
 
-  const orders: Order[] = [
+
+const orders: Order[] = [
     {
       id: 'ORD-2501-001',
       customerId: 'user_customer1',
@@ -340,6 +341,7 @@ function buildSeedData(): AppData {
       truckId: '1',
       truckName: "Smoky Joe's BBQ",
       vendorId: 'user_vendor1',
+      orderType: 'delivery',
       items: [
         { id: 'm1', name: 'Smoked Brisket Plate', description: '12-hour smoked brisket', price: 14.99, image: 'https://images.unsplash.com/photo-1529193591184-b1d58069ecdd?w=300&h=200&fit=crop', category: 'Mains', popular: true, quantity: 1, truckId: '1', truckName: "Smoky Joe's BBQ" },
         { id: 'm3', name: 'Loaded Fries', description: 'Fries with toppings', price: 7.99, image: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=300&h=200&fit=crop', category: 'Sides', popular: true, quantity: 2, truckId: '1', truckName: "Smoky Joe's BBQ" },
@@ -363,6 +365,7 @@ function buildSeedData(): AppData {
       truckId: '2',
       truckName: 'Taco Libre',
       vendorId: 'user_vendor2',
+      orderType: 'delivery',
       items: [
         { id: 't1', name: 'Street Tacos (3)', description: 'Street tacos', price: 9.99, image: 'https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?w=300&h=200&fit=crop', category: 'Mains', popular: true, quantity: 2, truckId: '2', truckName: 'Taco Libre' },
       ],
@@ -386,6 +389,7 @@ function buildSeedData(): AppData {
       truckId: '3',
       truckName: 'Rolling Sushi',
       vendorId: 'user_vendor3',
+      orderType: 'delivery',
       items: [
         { id: 's1', name: 'Dragon Roll', description: 'Shrimp tempura roll', price: 15.99, image: 'https://images.unsplash.com/photo-1579584425555-c3ce17fd4351?w=300&h=200&fit=crop', category: 'Mains', popular: true, quantity: 1, truckId: '3', truckName: 'Rolling Sushi' },
         { id: 's3', name: 'Edamame', description: 'Steamed soybeans', price: 4.99, image: 'https://images.unsplash.com/photo-1564093497595-593b96d80180?w=300&h=200&fit=crop', category: 'Sides', quantity: 1, truckId: '3', truckName: 'Rolling Sushi' },
@@ -663,7 +667,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
   // Initialize processed notifications to prevent duplicate toasts for historical alerts
   const processedNotifIds = useRef<Set<string>>(new Set());
-  
+
   useEffect(() => {
     if (data.notifications) {
       data.notifications.forEach((n) => {
@@ -675,7 +679,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   // Toast observer for the active logged-in user
   useEffect(() => {
     if (!currentUserId || !data.notifications) return;
-    
+
     data.notifications.forEach((n) => {
       if (n.userId === currentUserId && !n.read && !processedNotifIds.current.has(n.id)) {
         processedNotifIds.current.add(n.id);
@@ -692,19 +696,19 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     (email: string, password: string) => {
       const emailClean = email.trim().toLowerCase();
       const user = data.users.find((u) => u.email.trim().toLowerCase() === emailClean);
-      
+
       if (!user) {
         return { success: false, error: 'Email does not exist.' };
       }
-      
+
       if (user.password !== password) {
         return { success: false, error: 'Incorrect password.' };
       }
-      
+
       if (user.status === 'banned') {
         return { success: false, error: 'This account has been suspended.' };
       }
-      
+
       localStorage.setItem(AUTH_KEY, user.id);
       setCurrentUserId(user.id);
       return { success: true };
