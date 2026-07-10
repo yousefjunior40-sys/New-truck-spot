@@ -25,6 +25,9 @@ const AdminDashboard = () => {
   const orders = getTruckOrders(truck.id);
   const reviews = getTruckReviews(truck.id);
 
+  const pendingOrdersCount = orders.filter(o => o.status === "pending").length;
+  const unrepliedReviewsCount = reviews.filter(r => !r.vendorReply).length;
+
   // Stats calculation
   const totalOrders = orders.length;
   const deliveredOrders = orders.filter(o => o.status === "delivered");
@@ -196,25 +199,39 @@ const AdminDashboard = () => {
         </Link>
         <Link
           to="/vendor/orders"
-          className="flex items-center gap-3 p-4 bg-card rounded-xl shadow-soft hover:shadow-card transition-all duration-300 hover:-translate-y-0.5 group"
+          className="flex items-center gap-3 p-4 bg-card rounded-xl shadow-soft hover:shadow-card transition-all duration-300 hover:-translate-y-0.5 group w-full"
         >
-          <div className="h-10 w-10 rounded-lg bg-accent/10 flex items-center justify-center group-hover:bg-accent/20 transition-colors">
+          <div className="h-10 w-10 rounded-lg bg-accent/10 flex items-center justify-center group-hover:bg-accent/20 transition-colors flex-shrink-0">
             <ShoppingBag className="h-5 w-5 text-accent" />
           </div>
-          <div>
-            <p className="text-sm font-semibold">Manage Orders</p>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-foreground">Manage Orders</p>
+              {pendingOrdersCount > 0 && (
+                <span className="h-5 min-w-[20px] px-1.5 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center animate-scale-in">
+                  {pendingOrdersCount}
+                </span>
+              )}
+            </div>
             <p className="text-xs text-muted-foreground">Check incoming orders</p>
           </div>
         </Link>
         <Link
           to="/vendor/reviews"
-          className="flex items-center gap-3 p-4 bg-card rounded-xl shadow-soft hover:shadow-card transition-all duration-300 hover:-translate-y-0.5 group"
+          className="flex items-center gap-3 p-4 bg-card rounded-xl shadow-soft hover:shadow-card transition-all duration-300 hover:-translate-y-0.5 group w-full"
         >
-          <div className="h-10 w-10 rounded-lg bg-secondary/10 flex items-center justify-center group-hover:bg-secondary/20 transition-colors">
+          <div className="h-10 w-10 rounded-lg bg-secondary/10 flex items-center justify-center group-hover:bg-secondary/20 transition-colors flex-shrink-0">
             <Star className="h-5 w-5 text-secondary" />
           </div>
-          <div>
-            <p className="text-sm font-semibold">Customer Reviews</p>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-foreground">Customer Reviews</p>
+              {unrepliedReviewsCount > 0 && (
+                <span className="h-5 min-w-[20px] px-1.5 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center animate-scale-in">
+                  {unrepliedReviewsCount}
+                </span>
+              )}
+            </div>
             <p className="text-xs text-muted-foreground">Check & reply to feedback</p>
           </div>
         </Link>

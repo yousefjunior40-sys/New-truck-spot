@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Search, SlidersHorizontal, Star, X, MapPin, Clock, ArrowUpDown } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -9,9 +9,22 @@ import { CAIRO_AREAS, calculateDistance, formatDistance } from "@/data/cairoLoca
 
 const TrucksListing = () => {
   const { data, currentUser } = useApp();
-  const [search, setSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const initialSearch = searchParams.get("search") || "";
+  const initialCategory = searchParams.get("category") || "";
+
+  const [search, setSearch] = useState(initialSearch);
   const [selectedArea, setSelectedArea] = useState<string>("");
-  const [selectedCuisine, setSelectedCuisine] = useState<string>("");
+  const [selectedCuisine, setSelectedCuisine] = useState<string>(() => {
+    if (!initialCategory) return "";
+    const activeCuisines = Array.from(new Set(data.trucks.map((t) => t.cuisine)));
+    const matched = activeCuisines.find(
+      (c) =>
+        c.toLowerCase().includes(initialCategory.toLowerCase()) ||
+        initialCategory.toLowerCase().includes(c.toLowerCase()),
+    );
+    return matched || "";
+  });
   const [selectedPrice, setSelectedPrice] = useState<string>("");
   const [selectedRating, setSelectedRating] = useState<string>("");
   const [sortBy, setSortBy] = useState<"distance" | "rating" | "price">("distance");

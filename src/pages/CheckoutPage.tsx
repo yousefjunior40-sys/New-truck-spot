@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CreditCard, Banknote, MapPin } from 'lucide-react';
+import { ArrowLeft, CreditCard, Banknote, MapPin, ShoppingBag, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -12,18 +12,19 @@ const CheckoutPage = () => {
   const { currentUser, data, createOrder } = useApp();
   const navigate = useNavigate();
 
+  const [orderType, setOrderType] = useState<'pickup' | 'delivery'>('delivery');
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'cash'>('card');
   const [address, setAddress] = useState(currentUser?.address ?? '');
   const [loading, setLoading] = useState(false);
 
-  const deliveryFee = 2.99;
+  const deliveryFee = orderType === 'pickup' ? 0.00 : 2.99;
   const serviceFee = 1.49;
   const total = subtotal + deliveryFee + serviceFee;
 
   const truck = cartTruckId ? data.trucks.find((t) => t.id === cartTruckId) : null;
 
   const handleConfirm = () => {
-    if (!address.trim()) {
+    if (orderType === 'delivery' && !address.trim()) {
       toast.error('Please enter a delivery address');
       return;
     }
@@ -50,8 +51,9 @@ const CheckoutPage = () => {
       deliveryFee,
       serviceFee,
       total,
-      deliveryAddress: address.trim(),
+      deliveryAddress: orderType === 'pickup' ? 'Pickup from Food Truck' : address.trim(),
       paymentMethod,
+      orderType,
     });
     clearCart();
     setLoading(false);
@@ -91,19 +93,46 @@ const CheckoutPage = () => {
           </div>
         )}
 
-        {/* Address */}
+        {/* Order Type */}
         <div className="bg-card rounded-xl shadow-soft p-5 mb-6">
-          <h2 className="font-semibold flex items-center gap-2 mb-3">
-            <MapPin className="h-5 w-5 text-accent" /> Delivery Address
-          </h2>
-          <input
-            type="text"
-            placeholder="Enter your delivery address..."
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            className="w-full px-4 py-3 rounded-lg border border-input bg-background text-sm outline-none focus:ring-2 focus:ring-ring"
-          />
+          <h2 className="font-semibold mb-3">Order Type</h2>
+          <div className="grid grid-cols-2 gap-3">
+            {([['delivery', Truck, 'Delivery', 'Get it delivered'], ['pickup', ShoppingBag, 'Pickup', 'Take away yourself']] as const).map(
+              ([val, Icon, label, desc]) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => setOrderType(val)}
+                  className={`flex items-center gap-3 p-4 rounded-xl border-2 transition-colors ${
+                    orderType === val ? 'border-accent bg-accent/5' : 'border-border'
+                  }`}
+                >
+                  <Icon className="h-5 w-5 text-accent" />
+                  <div className="text-left">
+                    <p className="text-sm font-semibold">{label}</p>
+                    <p className="text-xs text-muted-foreground">{desc}</p>
+                  </div>
+                </button>
+              ),
+            )}
+          </div>
         </div>
+
+        {/* Address */}
+        {orderType === 'delivery' && (
+          <div className="bg-card rounded-xl shadow-soft p-5 mb-6 animate-fade-in">
+            <h2 className="font-semibold flex items-center gap-2 mb-3">
+              <MapPin className="h-5 w-5 text-accent" /> Delivery Address
+            </h2>
+            <input
+              type="text"
+              placeholder="Enter your delivery address..."
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              className="w-full px-4 py-3 rounded-lg border border-input bg-background text-sm outline-none focus:ring-2 focus:ring-ring"
+            />
+          </div>
+        )}
 
         {/* Payment */}
         <div className="bg-card rounded-xl shadow-soft p-5 mb-6">

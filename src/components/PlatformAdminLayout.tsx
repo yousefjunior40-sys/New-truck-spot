@@ -83,7 +83,7 @@ const PlatformAdminLayout = () => {
         }`}
       >
         {/* Logo */}
-        <div className="flex items-center gap-2.5 px-5 py-4 border-b border-border">
+        <Link to="/platform-admin" className="flex items-center gap-2.5 px-5 py-4 border-b border-border hover:opacity-90">
           <img src={logo} alt="TruckSpot" className="h-8 w-8 object-contain rounded-full" />
           <span className="font-display font-bold text-lg text-primary flex items-center">
             TruckSp
@@ -93,7 +93,7 @@ const PlatformAdminLayout = () => {
           <span className="text-[10px] font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded ml-1 uppercase">
             Admin
           </span>
-        </div>
+        </Link>
 
         {/* Nav links */}
         <nav className="flex-1 py-4 px-3 space-y-1 overflow-y-auto">

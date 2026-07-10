@@ -177,24 +177,35 @@ const AdminOrders = () => {
                     </div>
 
                     {/* Actions */}
-                    <div className="flex gap-2 pt-2">
-                      {config?.nextStatus && (
-                        <button
-                          onClick={() => handleStatusUpdate(order.id, config.nextStatus!)}
-                          className="inline-flex items-center gap-2 px-4 py-2 bg-accent text-accent-foreground rounded-lg text-sm font-semibold hover:bg-accent/90 transition-colors shadow-sm"
-                        >
-                          <Package className="h-4 w-4" />
-                          {config.nextLabel}
-                        </button>
-                      )}
-                      
-                      {order.status !== "delivered" && order.status !== "cancelled" && (
-                        <button
-                          onClick={() => handleCancelOrder(order.id)}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 bg-muted text-destructive rounded-lg text-sm font-medium hover:bg-destructive/10 transition-colors"
-                        >
-                          Cancel Order
-                        </button>
+                    <div className="flex flex-col gap-2 pt-2">
+                      <div className="flex gap-2">
+                        {/* Only show manual Accept button for pending orders */}
+                        {order.status === 'pending' && (
+                          <button
+                            onClick={() => handleStatusUpdate(order.id, 'accepted')}
+                            className="inline-flex items-center gap-2 px-4 py-2 bg-accent text-accent-foreground rounded-lg text-sm font-semibold hover:bg-accent/90 transition-colors shadow-sm"
+                          >
+                            <Package className="h-4 w-4" />
+                            Accept Order
+                          </button>
+                        )}
+                        
+                        {order.status !== "delivered" && order.status !== "cancelled" && (
+                          <button
+                            onClick={() => handleCancelOrder(order.id)}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 bg-muted text-destructive rounded-lg text-sm font-medium hover:bg-destructive/10 transition-colors"
+                          >
+                            Cancel Order
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Auto-tracking info for orders past pending */}
+                      {['accepted', 'preparing', 'ready', 'out_for_delivery'].includes(order.status) && (
+                        <div className="flex items-center gap-2 p-2.5 rounded-lg bg-secondary/5 border border-secondary/20 text-secondary text-xs font-medium animate-fade-in">
+                          <span className="h-2 w-2 rounded-full bg-secondary animate-pulse flex-shrink-0" />
+                          Auto-tracking active — order will progress through stages automatically
+                        </div>
                       )}
                     </div>
                   </div>

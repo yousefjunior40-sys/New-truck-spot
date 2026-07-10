@@ -11,7 +11,7 @@ type Step = 1 | 2;
 type RoleChoice = 'customer' | 'vendor';
 
 const RegisterPage = () => {
-  const { register } = useApp();
+  const { register, data } = useApp();
   const navigate = useNavigate();
 
   const [step, setStep] = useState<Step>(1);
@@ -25,6 +25,7 @@ const RegisterPage = () => {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [area, setArea] = useState('');
   const [address, setAddress] = useState('');
 
@@ -40,7 +41,12 @@ const RegisterPage = () => {
   const validateStep1 = () => {
     if (!name.trim()) return 'Full name is required.';
     if (!email.trim()) return 'Email is required.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return 'Please enter a valid email address.';
+    if (data.users.some((u) => u.email.toLowerCase() === email.trim().toLowerCase())) return 'An account with this email already exists.';
+    if (!phone.trim()) return 'Phone number is required.';
+    if (!/^\d{11}$/.test(phone.trim())) return 'Phone number must be exactly 11 digits (numbers only).';
     if (!password || password.length < 6) return 'Password must be at least 6 characters.';
+    if (password !== confirmPassword) return 'Passwords do not match.';
     return null;
   };
 
@@ -182,6 +188,18 @@ const RegisterPage = () => {
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium mb-1.5 block">Confirm Password *</label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <input type={showPassword ? 'text' : 'password'} placeholder="Repeat your password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)}
+                      className="w-full pl-10 pr-10 py-3 rounded-lg border border-input bg-background text-sm outline-none focus:ring-2 focus:ring-ring" />
+                  </div>
+                  {password && confirmPassword && password !== confirmPassword && (
+                    <p className="text-xs text-destructive mt-1 animate-fade-in">Passwords do not match.</p>
+                  )}
                 </div>
 
                 {role === 'customer' && (

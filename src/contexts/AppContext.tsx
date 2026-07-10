@@ -4,6 +4,7 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useRef,
   ReactNode,
 } from 'react';
 import type {
@@ -15,7 +16,9 @@ import type {
   OrderStatus,
   Review,
   Driver,
+  Notification,
 } from '@/types';
+import { toast } from 'sonner';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Seed data — loaded once on first visit
@@ -242,8 +245,8 @@ function buildSeedData(): AppData {
       description: 'Authentic French crepes, both sweet and savory. Made with imported French flour.',
       cuisine: 'French',
       ownerId: 'user_vendor4',
-      image: 'https://images.unsplash.com/photo-1496280307390-7f58b19658b1?q=80&w=765&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
-      images: ['https://images.unsplash.com/photo-1496280307390-7f58b19658b1?q=80&w=765&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'],
+      image: 'https://images.unsplash.com/photo-1506084868230-bb9d95c24759?auto=format&fit=crop&w=600&h=400&q=80',
+      images: ['https://images.unsplash.com/photo-1506084868230-bb9d95c24759?auto=format&fit=crop&w=600&h=400&q=80'],
       rating: 4.7,
       reviewCount: 189,
       priceRange: '$$',
@@ -260,7 +263,7 @@ function buildSeedData(): AppData {
       createdAt: '2025-02-10T00:00:00Z',
       menu: [
         { id: 'c1', name: 'Nutella Banana Crepe', description: 'Classic Nutella with fresh banana slices', price: 8.99, image: 'https://images.unsplash.com/photo-1587314168485-3236d6710814?w=300&h=200&fit=crop', category: 'Mains', popular: true, available: true },
-        { id: 'c2', name: 'Ham & Cheese Crepe', description: 'Savory crepe with ham, gruyère, and béchamel', price: 10.99, image: 'https://images.unsplash.com/photo-1647563186842-64d898764d5e?q=80&w=1074&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D', category: 'Mains', available: true },
+        { id: 'c2', name: 'Ham & Cheese Crepe', description: 'Savory crepe with ham, gruyère, and béchamel', price: 10.99, image: 'https://images.unsplash.com/photo-1621303837875-09b9d3e89657?auto=format&fit=crop&w=600&h=400&q=80', category: 'Mains', available: true },
         { id: 'c3', name: 'Mixed Berry Crepe', description: 'Strawberries, blueberries, and whipped cream', price: 9.99, image: 'https://images.unsplash.com/photo-1484723091739-30a097e8f929?w=300&h=200&fit=crop', category: 'Desserts', popular: true, available: true },
         { id: 'c4', name: 'French Hot Chocolate', description: 'Rich, thick European-style hot chocolate', price: 4.99, image: 'https://images.unsplash.com/photo-1542990253-0d0f5be5f0ed?w=300&h=200&fit=crop', category: 'Drinks', available: true },
       ],
@@ -449,7 +452,7 @@ function buildSeedData(): AppData {
     },
   ];
 
-  return { users, trucks, orders, reviews, drivers };
+  return { users, trucks, orders, reviews, drivers, notifications: [] };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -475,6 +478,42 @@ function loadData(): AppData {
         Array.isArray(parsed.reviews) &&
         Array.isArray(parsed.drivers)
       ) {
+        // Graceful migration: add notifications if missing
+        if (!Array.isArray(parsed.notifications)) {
+          parsed.notifications = [];
+        }
+
+        // Migrate Crepe Cart image if it uses the old broken URL or is empty
+        let migrated = false;
+        parsed.trucks = parsed.trucks.map((truck: any) => {
+          if (truck.id === '4') {
+            let updatedTruck = { ...truck };
+            if (truck.image.includes('photo-1496280307390') || truck.image.includes('photo-1519676867240') || !truck.image) {
+              migrated = true;
+              updatedTruck.image = 'https://images.unsplash.com/photo-1506084868230-bb9d95c24759?auto=format&fit=crop&w=600&h=400&q=80';
+              updatedTruck.images = ['https://images.unsplash.com/photo-1506084868230-bb9d95c24759?auto=format&fit=crop&w=600&h=400&q=80'];
+            }
+            if (Array.isArray(truck.menu)) {
+              updatedTruck.menu = truck.menu.map((menuItem: any) => {
+                if (menuItem.id === 'c2' && (menuItem.image.includes('photo-1647563186842') || menuItem.image.includes('photo-1522764725576') || !menuItem.image)) {
+                  migrated = true;
+                  return {
+                    ...menuItem,
+                    image: 'https://images.unsplash.com/photo-1621303837875-09b9d3e89657?auto=format&fit=crop&w=600&h=400&q=80'
+                  };
+                }
+                return menuItem;
+              });
+            }
+            return updatedTruck;
+          }
+          return truck;
+        });
+
+        if (migrated) {
+          localStorage.setItem(DATA_KEY, JSON.stringify(parsed));
+        }
+
         return parsed as AppData;
       }
     }
@@ -518,6 +557,13 @@ interface AppContextType {
   banUser: (userId: string) => void;
   unbanUser: (userId: string) => void;
   deleteUser: (userId: string) => void;
+  // Notifications
+  addNotification: (n: Omit<Notification, 'id' | 'createdAt' | 'read'>) => void;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: (userId: string) => void;
+  getUserNotifications: (userId: string) => Notification[];
+  // Drivers
+  addDriver: (driver: Omit<Driver, 'id'>) => void;
   // Helpers
   getTruck: (id: string) => FoodTruck | undefined;
   getVendorTruck: (vendorId: string) => FoodTruck | undefined;
@@ -562,6 +608,7 @@ interface CreateOrderPayload {
   total: number;
   deliveryAddress: string;
   paymentMethod: 'card' | 'cash';
+  orderType: 'pickup' | 'delivery';
 }
 
 interface CreateReviewPayload {
@@ -595,14 +642,69 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     });
   }, []);
 
+  // Synchronize state across multiple open tabs/windows
+  useEffect(() => {
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === DATA_KEY && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          setData(parsed);
+        } catch (err) {
+          console.error("Error parsing synced data from localStorage:", err);
+        }
+      }
+      if (e.key === AUTH_KEY) {
+        setCurrentUserId(e.newValue);
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
+  // Initialize processed notifications to prevent duplicate toasts for historical alerts
+  const processedNotifIds = useRef<Set<string>>(new Set());
+  
+  useEffect(() => {
+    if (data.notifications) {
+      data.notifications.forEach((n) => {
+        processedNotifIds.current.add(n.id);
+      });
+    }
+  }, []);
+
+  // Toast observer for the active logged-in user
+  useEffect(() => {
+    if (!currentUserId || !data.notifications) return;
+    
+    data.notifications.forEach((n) => {
+      if (n.userId === currentUserId && !n.read && !processedNotifIds.current.has(n.id)) {
+        processedNotifIds.current.add(n.id);
+        // Trigger a fresh toast notification for this user
+        toast.info(n.message);
+      } else {
+        processedNotifIds.current.add(n.id);
+      }
+    });
+  }, [data.notifications, currentUserId]);
+
   // ── Auth ──────────────────────────────────────────────────────────────────
   const login = useCallback(
     (email: string, password: string) => {
-      const user = data.users.find(
-        (u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password,
-      );
-      if (!user) return { success: false, error: 'Invalid email or password.' };
-      if (user.status === 'banned') return { success: false, error: 'This account has been suspended.' };
+      const emailClean = email.trim().toLowerCase();
+      const user = data.users.find((u) => u.email.trim().toLowerCase() === emailClean);
+      
+      if (!user) {
+        return { success: false, error: 'Email does not exist.' };
+      }
+      
+      if (user.password !== password) {
+        return { success: false, error: 'Incorrect password.' };
+      }
+      
+      if (user.status === 'banned') {
+        return { success: false, error: 'This account has been suspended.' };
+      }
+      
       localStorage.setItem(AUTH_KEY, user.id);
       setCurrentUserId(user.id);
       return { success: true };
@@ -806,7 +908,57 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         createdAt: now,
         updatedAt: now,
       };
-      updateData((prev) => ({ ...prev, orders: [...prev.orders, order] }));
+
+      updateData((prev) => {
+        const nextOrders = [...prev.orders, order];
+        const truck = prev.trucks.find((t) => t.id === order.truckId);
+        const ownerId = truck?.ownerId;
+        const nextNotifs = [...prev.notifications];
+
+        // Always notify the truck owner
+        if (ownerId) {
+          nextNotifs.unshift({
+            id: `notif_${Date.now()}_vendor_${Math.random().toString(36).slice(2, 6)}`,
+            userId: ownerId,
+            message: `New ${order.orderType} order ${order.id} received from ${order.customerName}!`,
+            type: 'order',
+            read: false,
+            createdAt: now,
+            orderId: order.id,
+            link: `/vendor/orders`,
+          });
+        }
+
+        // Notify admin only for delivery orders (admin coordinates delivery)
+        if (order.orderType === 'delivery') {
+          const admins = prev.users.filter((u) => u.role === 'admin');
+          admins.forEach((admin) => {
+            nextNotifs.unshift({
+              id: `notif_${Date.now()}_admin_${Math.random().toString(36).slice(2, 6)}`,
+              userId: admin.id,
+              message: `New delivery order ${order.id} placed for ${order.truckName}. Requires delivery coordination.`,
+              type: 'order',
+              read: false,
+              createdAt: now,
+              orderId: order.id,
+              link: `/platform-admin/orders`,
+            });
+          });
+        }
+
+        toast.success(
+          order.orderType === 'pickup'
+            ? `Pickup order placed! The truck owner will start preparing.`
+            : `Delivery order placed! Pending acceptance.`
+        );
+
+        return {
+          ...prev,
+          orders: nextOrders,
+          notifications: nextNotifs,
+        };
+      });
+
       return order;
     },
     [updateData],
@@ -814,12 +966,58 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
   const updateOrderStatus = useCallback(
     (orderId: string, status: OrderStatus) => {
-      updateData((prev) => ({
-        ...prev,
-        orders: prev.orders.map((o) =>
-          o.id === orderId ? { ...o, status, updatedAt: new Date().toISOString() } : o,
-        ),
-      }));
+      updateData((prev) => {
+        const order = prev.orders.find((o) => o.id === orderId);
+        if (!order) return prev;
+
+        const now = new Date().toISOString();
+        const nextOrders = prev.orders.map((o) =>
+          o.id === orderId ? { ...o, status, updatedAt: now } : o,
+        );
+
+        const nextNotifs = [...prev.notifications];
+
+        // Notify customer on status update
+        nextNotifs.unshift({
+          id: `notif_${Date.now()}_status_${Math.random().toString(36).slice(2, 6)}`,
+          userId: order.customerId,
+          message: `Your order ${order.id} has been ${status === 'accepted' ? 'accepted' : status.replace("_", " ")}!`,
+          type: 'order',
+          read: false,
+          createdAt: now,
+          orderId: order.id,
+          link: `/order/${order.id}`,
+        });
+
+        // Notify vendor if admin accepted/cancelled
+        const truck = prev.trucks.find((t) => t.id === order.truckId);
+        if (truck && (status === 'accepted' || status === 'cancelled')) {
+          nextNotifs.unshift({
+            id: `notif_${Date.now()}_vendor_${Math.random().toString(36).slice(2, 6)}`,
+            userId: truck.ownerId,
+            message: `Order ${order.id} has been ${status} by admin.`,
+            type: 'order',
+            read: false,
+            createdAt: now,
+            orderId: order.id,
+            link: `/vendor/orders`,
+          });
+        }
+
+        if (status === 'accepted') {
+          toast.success(`Order ${order.id} accepted! Auto-tracking has started.`);
+        } else if (status === 'cancelled') {
+          toast.error(`Order ${order.id} has been cancelled.`);
+        } else {
+          toast.info(`Order ${order.id} is now ${status.replace("_", " ")}`);
+        }
+
+        return {
+          ...prev,
+          orders: nextOrders,
+          notifications: nextNotifs,
+        };
+      });
     },
     [updateData],
   );
@@ -843,21 +1041,38 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     [updateData],
   );
 
-  // ── Reviews ────────────────────────────────────────────────────────────────
   const createReview = useCallback(
     (payload: CreateReviewPayload) => {
-      const review: Review = {
-        ...payload,
-        id: `rev_${Date.now()}`,
-        createdAt: new Date().toISOString(),
-      };
       updateData((prev) => {
-        // Recalculate truck rating
-        const truckReviews = [...prev.reviews.filter((r) => r.truckId === payload.truckId), review];
-        const avgRating = truckReviews.reduce((sum, r) => sum + r.rating, 0) / truckReviews.length;
+        const existingIndex = prev.reviews.findIndex((r) => r.orderId === payload.orderId);
+        let updatedReviews = [...prev.reviews];
+        const now = new Date().toISOString();
+
+        if (existingIndex >= 0) {
+          updatedReviews[existingIndex] = {
+            ...updatedReviews[existingIndex],
+            rating: payload.rating,
+            comment: payload.comment,
+            createdAt: now,
+          };
+        } else {
+          const newReview: Review = {
+            ...payload,
+            id: `rev_${Date.now()}`,
+            createdAt: now,
+          };
+          updatedReviews.push(newReview);
+        }
+
+        const truckReviews = updatedReviews.filter((r) => r.truckId === payload.truckId);
+        const avgRating =
+          truckReviews.length > 0
+            ? truckReviews.reduce((sum, r) => sum + r.rating, 0) / truckReviews.length
+            : 0;
+
         return {
           ...prev,
-          reviews: [...prev.reviews, review],
+          reviews: updatedReviews,
           trucks: prev.trucks.map((t) =>
             t.id === payload.truckId
               ? { ...t, rating: Math.round(avgRating * 10) / 10, reviewCount: truckReviews.length }
@@ -944,8 +1159,162 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const getUserById = useCallback((id: string) => data.users.find((u) => u.id === id), [data.users]);
   const getDriver = useCallback((id: string) => data.drivers.find((d) => d.id === id), [data.drivers]);
 
-  // ── Re-sync currentUser when data changes ─────────────────────────────────
-  // (already derived from data above via find)
+  // ── Notifications ──────────────────────────────────────────────────────────
+  const addNotification = useCallback(
+    (n: Omit<Notification, 'id' | 'createdAt' | 'read'>) => {
+      const notification: Notification = {
+        ...n,
+        id: `notif_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        read: false,
+        createdAt: new Date().toISOString(),
+      };
+      updateData((prev) => ({
+        ...prev,
+        notifications: [notification, ...prev.notifications],
+      }));
+    },
+    [updateData],
+  );
+
+  const markNotificationRead = useCallback(
+    (id: string) => {
+      updateData((prev) => ({
+        ...prev,
+        notifications: prev.notifications.map((n) =>
+          n.id === id ? { ...n, read: true } : n,
+        ),
+      }));
+    },
+    [updateData],
+  );
+
+  const markAllNotificationsRead = useCallback(
+    (userId: string) => {
+      updateData((prev) => ({
+        ...prev,
+        notifications: prev.notifications.map((n) =>
+          n.userId === userId ? { ...n, read: true } : n,
+        ),
+      }));
+    },
+    [updateData],
+  );
+
+  const getUserNotifications = useCallback(
+    (userId: string) =>
+      data.notifications
+        .filter((n) => n.userId === userId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    [data.notifications],
+  );
+
+  // ── Add Driver ─────────────────────────────────────────────────────────────
+  const addDriver = useCallback(
+    (driver: Omit<Driver, 'id'>) => {
+      const newDriver: Driver = {
+        ...driver,
+        id: `driver_${Date.now()}`,
+      };
+      updateData((prev) => ({
+        ...prev,
+        drivers: [...prev.drivers, newDriver],
+      }));
+    },
+    [updateData],
+  );
+
+  // ── Order Auto-Progression ─────────────────────────────────────────────────
+  const toastQueueRef = useRef<string[]>([]);
+  useEffect(() => {
+    const interval = setInterval(() => {
+      updateData((prev) => {
+        const now = Date.now();
+        let changed = false;
+        const nextNotifs = [...prev.notifications];
+        const nowStr = new Date().toISOString();
+        const pendingToasts: string[] = [];
+
+        const orders = prev.orders.map((order) => {
+          if (['cancelled', 'delivered', 'pending'].includes(order.status)) return order;
+          if (order.orderType === 'pickup' && order.status === 'ready') return order;
+          const elapsed = now - new Date(order.updatedAt).getTime();
+          const truck = prev.trucks.find((t) => t.id === order.truckId);
+          const prepMs = (truck?.prepTime ?? 20) * 60 * 1000;
+
+          let newStatus: OrderStatus = order.status;
+          let estimatedTime = order.estimatedTime;
+          if (order.status === 'accepted' && elapsed > 15000) {
+            newStatus = 'preparing';
+            const mins = Math.ceil(prepMs / 60000);
+            estimatedTime = `${mins} min`;
+          } else if (order.status === 'preparing' && elapsed > prepMs) {
+            newStatus = 'ready';
+            estimatedTime = order.orderType === 'pickup' ? 'Ready' : '5 min';
+          } else if (order.status === 'ready' && elapsed > 60000 && order.orderType !== 'pickup') {
+            newStatus = 'out_for_delivery';
+            estimatedTime = '10-15 min';
+          } else if (order.status === 'out_for_delivery' && elapsed > 180000 && order.orderType !== 'pickup') {
+            newStatus = 'delivered';
+            estimatedTime = undefined;
+          }
+
+          if (newStatus !== order.status) {
+            changed = true;
+
+            // Notify customer in notification center
+            nextNotifs.unshift({
+              id: `notif_${Date.now()}_prog_${Math.random().toString(36).slice(2, 6)}`,
+              userId: order.customerId,
+              message: `Your order ${order.id} status is now: ${newStatus.replace("_", " ")}!`,
+              type: 'order',
+              read: false,
+              createdAt: nowStr,
+              orderId: order.id,
+              link: `/order/${order.id}`,
+            });
+
+            // Notify vendor on key transitions (ready, delivered)
+            if (truck && (newStatus === 'ready' || newStatus === 'delivered')) {
+              nextNotifs.unshift({
+                id: `notif_${Date.now()}_vprog_${Math.random().toString(36).slice(2, 6)}`,
+                userId: truck.ownerId,
+                message: `Order ${order.id} is now ${newStatus === 'ready' ? 'ready for pickup' : 'delivered'}!`,
+                type: 'order',
+                read: false,
+                createdAt: nowStr,
+                orderId: order.id,
+                link: `/vendor/orders`,
+              });
+            }
+
+            // Queue toast for display after state update
+            const statusLabels: Record<string, string> = {
+              preparing: '👨‍🍳 Your food is being prepared',
+              ready: '📦 Order is ready for pickup',
+              out_for_delivery: '🚚 Order is on the way',
+              delivered: '🎉 Order delivered!',
+            };
+            pendingToasts.push(statusLabels[newStatus] || `Order ${order.id} is now ${newStatus.replace("_", " ")}`);
+
+            return { ...order, status: newStatus, estimatedTime, updatedAt: nowStr };
+          }
+          return order;
+        });
+
+        if (changed) {
+          toastQueueRef.current = pendingToasts;
+        }
+        return changed ? { ...prev, orders, notifications: nextNotifs } : prev;
+      });
+
+      // Fire queued toasts outside of state updater
+      if (toastQueueRef.current.length > 0) {
+        toastQueueRef.current.forEach((msg) => toast.info(msg));
+        toastQueueRef.current = [];
+      }
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [updateData]);
 
   const value: AppContextType = {
     currentUser,
@@ -970,6 +1339,11 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     banUser,
     unbanUser,
     deleteUser,
+    addNotification,
+    markNotificationRead,
+    markAllNotificationsRead,
+    getUserNotifications,
+    addDriver,
     getTruck,
     getVendorTruck,
     getOrder,

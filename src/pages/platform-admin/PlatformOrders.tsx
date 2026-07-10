@@ -83,7 +83,9 @@ const PlatformOrders = () => {
                         </div>
                       </td>
                       <td className="p-4">
-                        {order.status === "cancelled" || order.status === "delivered" ? (
+                        {order.orderType === 'pickup' ? (
+                          <span className="text-xs text-muted-foreground font-medium italic">Pickup</span>
+                        ) : order.status === "cancelled" || order.status === "delivered" ? (
                           <span className="text-xs text-muted-foreground">{activeDriver?.name ?? "—"}</span>
                         ) : (
                           <select

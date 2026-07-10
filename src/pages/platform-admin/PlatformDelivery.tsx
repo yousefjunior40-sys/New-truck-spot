@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { useApp } from "@/contexts/AppContext";
 import { DriverStatus } from "@/types";
-import { Bike, Phone, Clipboard, User, MapPin, CheckCircle2 } from "lucide-react";
+import { Bike, Phone, Clipboard, User, MapPin, CheckCircle2, X } from "lucide-react";
+import { toast } from "sonner";
 
 const statusStyles: Record<DriverStatus, string> = {
   available: "bg-emerald-100 text-emerald-800",
@@ -9,13 +11,52 @@ const statusStyles: Record<DriverStatus, string> = {
 };
 
 const PlatformDelivery = () => {
-  const { data } = useApp();
+  const { data, addDriver } = useApp();
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [vehicleType, setVehicleType] = useState("Motorbike");
+  const [status, setStatus] = useState<DriverStatus>("available");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) {
+      toast.error("Please enter driver name");
+      return;
+    }
+    if (!phone.trim()) {
+      toast.error("Please enter driver phone number");
+      return;
+    }
+
+    addDriver({
+      name: name.trim(),
+      phone: phone.trim(),
+      status,
+      vehicleType,
+    });
+
+    toast.success("Driver added successfully!");
+    setShowAddModal(false);
+    setName("");
+    setPhone("");
+    setVehicleType("Motorbike");
+    setStatus("available");
+  };
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div>
-        <h1 className="font-display text-2xl md:text-3xl font-bold font-display">Delivery Management</h1>
-        <p className="text-sm text-muted-foreground mt-1">Monitor drivers, dispatch status, vehicle details, and active order delivery logistics.</p>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="font-display text-2xl md:text-3xl font-bold font-display">Delivery Management</h1>
+          <p className="text-sm text-muted-foreground mt-1">Monitor drivers, dispatch status, vehicle details, and active order delivery logistics.</p>
+        </div>
+        <button
+          onClick={() => setShowAddModal(true)}
+          className="px-4 py-2.5 bg-accent text-accent-foreground rounded-lg text-sm font-semibold hover:bg-accent/90 transition-all duration-300 hover:shadow-lg hover:shadow-accent/20"
+        >
+          Add Driver
+        </button>
       </div>
 
       <div className="bg-card rounded-xl border border-border shadow-soft overflow-hidden">
@@ -98,6 +139,94 @@ const PlatformDelivery = () => {
           </table>
         </div>
       </div>
+
+      {/* Add Driver Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fade-in" onClick={() => setShowAddModal(false)} />
+          <form
+            onSubmit={handleSubmit}
+            className="relative bg-card rounded-2xl shadow-elevated border border-border w-full max-w-md p-6 space-y-4 animate-scale-in"
+          >
+            <button
+              type="button"
+              onClick={() => setShowAddModal(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-muted transition-colors"
+            >
+              <X className="h-4 w-4 text-muted-foreground" />
+            </button>
+
+            <h3 className="font-display font-bold text-lg text-foreground mb-4">Add Delivery Driver</h3>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-muted-foreground">Full Name *</label>
+              <input
+                required
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Aly Hassan"
+                className="w-full p-3 rounded-lg border border-input bg-background text-sm outline-none focus:ring-2 focus:ring-ring font-sans"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-muted-foreground">Phone Number *</label>
+              <input
+                required
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="e.g. +20 100 234 5678"
+                className="w-full p-3 rounded-lg border border-input bg-background text-sm outline-none focus:ring-2 focus:ring-ring font-sans"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-muted-foreground">Vehicle Type</label>
+                <select
+                  value={vehicleType}
+                  onChange={(e) => setVehicleType(e.target.value)}
+                  className="w-full p-3 rounded-lg border border-input bg-background text-sm outline-none focus:ring-2 focus:ring-ring"
+                >
+                  <option value="Motorbike">Motorbike</option>
+                  <option value="Car">Car</option>
+                  <option value="Bicycle">Bicycle</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-muted-foreground">Initial Status</label>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as DriverStatus)}
+                  className="w-full p-3 rounded-lg border border-input bg-background text-sm outline-none focus:ring-2 focus:ring-ring font-semibold"
+                >
+                  <option value="available">Available</option>
+                  <option value="offline">Offline</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex gap-2 justify-end pt-4">
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="px-4 py-2 bg-muted text-muted-foreground rounded-lg text-sm font-semibold hover:bg-muted/80 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 bg-accent text-accent-foreground rounded-lg text-sm font-semibold hover:bg-accent/90 transition-colors shadow-sm"
+              >
+                Add Driver
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

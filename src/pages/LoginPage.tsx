@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import Navbar from '@/components/Navbar';
@@ -19,14 +19,19 @@ const LoginPage = () => {
   const [error, setError] = useState('');
 
   // If already logged in, redirect
+  useEffect(() => {
+    if (currentUser) {
+      const dest =
+        currentUser.role === 'admin'
+          ? '/platform-admin'
+          : currentUser.role === 'vendor'
+          ? (currentUser.status === 'pending_approval' ? '/pending-approval' : '/vendor')
+          : from ?? '/';
+      navigate(dest, { replace: true });
+    }
+  }, [currentUser, navigate, from]);
+
   if (currentUser) {
-    const dest =
-      currentUser.role === 'admin'
-        ? '/platform-admin'
-        : currentUser.role === 'vendor'
-        ? '/vendor'
-        : from ?? '/';
-    navigate(dest, { replace: true });
     return null;
   }
 

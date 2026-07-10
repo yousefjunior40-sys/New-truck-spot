@@ -31,7 +31,7 @@ const navItems = [
 const AdminLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { currentUser, getVendorTruck, logout } = useApp();
+  const { currentUser, getVendorTruck, getTruckOrders, getTruckReviews, logout } = useApp();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Security guard for vendor layout
@@ -41,14 +41,18 @@ const AdminLayout = () => {
     } else if (currentUser.role !== "vendor") {
       toast.error("Access denied. Vendors only.");
       navigate("/");
+    } else if (currentUser.status === "pending_approval") {
+      navigate("/pending-approval");
     }
   }, [currentUser, navigate]);
 
-  if (!currentUser || currentUser.role !== "vendor") {
+  if (!currentUser || currentUser.role !== "vendor" || currentUser.status === "pending_approval") {
     return null;
   }
 
   const truck = getVendorTruck(currentUser.id);
+  const orders = truck ? getTruckOrders(truck.id) : [];
+  const reviews = truck ? getTruckReviews(truck.id) : [];
   const initials = currentUser.name
     .split(" ")
     .map((n) => n[0])
@@ -86,7 +90,7 @@ const AdminLayout = () => {
         }`}
       >
         {/* Logo */}
-        <div className="flex items-center gap-2.5 px-5 py-4 border-b border-border">
+        <Link to="/vendor" className="flex items-center gap-2.5 px-5 py-4 border-b border-border hover:opacity-90">
           <img src={logo} alt="TruckSpot" className="h-8 w-8 object-contain rounded-full" />
           <span className="font-display font-bold text-lg text-primary flex items-center">
             TruckSp
@@ -96,12 +100,22 @@ const AdminLayout = () => {
           <span className="text-[10px] font-semibold text-accent bg-accent/10 px-1.5 py-0.5 rounded ml-1">
             VENDOR
           </span>
-        </div>
+        </Link>
 
-        {/* Nav links */}
         <nav className="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const isActive = isLinkActive(item);
+
+            // Compute badge counts for relevant sections
+            let badgeCount = 0;
+            if (truck) {
+              if (item.to === "/vendor/orders") {
+                badgeCount = orders.filter((o) => o.status === "pending").length;
+              } else if (item.to === "/vendor/reviews") {
+                badgeCount = reviews.filter((r) => !r.vendorReply).length;
+              }
+            }
+
             return (
               <Link
                 key={item.to}
@@ -114,7 +128,16 @@ const AdminLayout = () => {
                 }`}
               >
                 <item.icon className="h-4.5 w-4.5" />
-                {item.label}
+                <span className="flex-1">{item.label}</span>
+                {badgeCount > 0 && (
+                  <span className={`ml-auto h-5 min-w-[20px] px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center ${
+                    isActive
+                      ? "bg-primary-foreground/20 text-primary-foreground"
+                      : "bg-destructive text-destructive-foreground animate-scale-in"
+                  }`}>
+                    {badgeCount > 99 ? "99+" : badgeCount}
+                  </span>
+                )}
               </Link>
             );
           })}

@@ -4,6 +4,7 @@ import { useCart } from '@/contexts/CartContext';
 import { useApp } from '@/contexts/AppContext';
 import { useState } from 'react';
 import AvatarDropdown from '@/components/AvatarDropdown';
+import NotificationCenter from '@/components/NotificationCenter';
 import logo from '@/assets/logo-new.png';
 
 const Navbar = () => {
@@ -23,17 +24,23 @@ const Navbar = () => {
   const isActive = (to: string) =>
     to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
 
+  const getHomeLink = () => {
+    if (currentUser?.role === 'admin') return '/platform-admin';
+    if (currentUser?.role === 'vendor') return '/vendor';
+    return '/';
+  };
+
   return (
     <nav className="sticky top-0 z-50 bg-card/80 backdrop-blur-md border-b border-border shadow-soft">
       <div className="container mx-auto flex items-center justify-between h-16 px-4">
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2.5 group">
+        <Link to={getHomeLink()} className="flex items-center gap-2.5 group">
           <img
             src={logo}
             alt="TruckSpot"
             className="h-9 w-9 object-contain rounded-full drop-shadow-sm group-hover:scale-105 transition-transform duration-300"
           />
-          <span className="font-display font-bold text-xl tracking-tight text-primary hidden sm:inline-flex items-center">
+          <span className="font-display font-bold text-xl tracking-tight text-primary flex items-center">
             TruckSp
             <MapPin className="h-5 w-5 text-accent inline -mx-0.5 relative -top-px" />
             t
@@ -118,6 +125,9 @@ const Navbar = () => {
               </span>
             )}
           </Link>
+
+          {/* Notifications */}
+          {currentUser && <NotificationCenter />}
 
           {/* Authenticated: Avatar dropdown */}
           {currentUser ? (

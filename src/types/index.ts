@@ -118,6 +118,7 @@ export interface Order {
   serviceFee: number;
   total: number;
   status: OrderStatus;
+  orderType: 'pickup' | 'delivery';
   deliveryAddress: string;
   paymentMethod: 'card' | 'cash';
   assignedDriverId?: string;
@@ -167,6 +168,7 @@ export interface Notification {
   read: boolean;
   createdAt: string;
   orderId?: string;
+  link?: string;
 }
 
 // ── App Persistence ───────────────────────────────────────────────────────────
@@ -176,4 +178,5 @@ export interface AppData {
   orders: Order[];
   reviews: Review[];
   drivers: Driver[];
+  notifications: Notification[];
 }

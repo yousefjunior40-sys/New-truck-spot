@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Star, X, MessageSquare, Loader2 } from "lucide-react";
 import { useApp } from "@/contexts/AppContext";
 import { toast } from "sonner";
@@ -11,11 +11,25 @@ interface WriteReviewModalProps {
 }
 
 const WriteReviewModal = ({ orderId, truckId, isOpen, onClose }: WriteReviewModalProps) => {
-  const { currentUser, createReview } = useApp();
+  const { currentUser, createReview, data } = useApp();
   const [rating, setRating] = useState(5);
   const [hoverRating, setHoverRating] = useState<number | null>(null);
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const existingReview = data.reviews.find((r) => r.orderId === orderId);
+
+  useEffect(() => {
+    if (isOpen) {
+      if (existingReview) {
+        setRating(existingReview.rating);
+        setComment(existingReview.comment);
+      } else {
+        setRating(5);
+        setComment("");
+      }
+    }
+  }, [isOpen, existingReview]);
 
   if (!isOpen || !currentUser) return null;
 

@@ -118,7 +118,7 @@ export const foodTrucks: FoodTruck[] = [
   {
     id: "4",
     name: "The Crepe Cart",
-    image: "https://images.unsplash.com/photo-1519676867240-f03562e64571?w=600&h=400&fit=crop",
+    image: "https://images.unsplash.com/photo-1506084868230-bb9d95c24759?auto=format&fit=crop&w=600&h=400&q=80",
     cuisine: "French",
     rating: 4.7,
     reviewCount: 189,
@@ -130,7 +130,7 @@ export const foodTrucks: FoodTruck[] = [
     description: "Authentic French crepes, both sweet and savory. Made with imported French flour.",
     menu: [
       { id: "c1", name: "Nutella Banana Crepe", description: "Classic Nutella with fresh banana slices", price: 8.99, image: "https://images.unsplash.com/photo-1587314168485-3236d6710814?w=300&h=200&fit=crop", category: "Mains", popular: true },
-      { id: "c2", name: "Ham & Cheese Crepe", description: "Savory crepe with ham, gruyère, and béchamel", price: 10.99, image: "https://images.unsplash.com/photo-1522764725576-4cbbd0abe9c4?w=300&h=200&fit=crop", category: "Mains" },
+      { id: "c2", name: "Ham & Cheese Crepe", description: "Savory crepe with ham, gruyère, and béchamel", price: 10.99, image: "https://images.unsplash.com/photo-1621303837875-09b9d3e89657?auto=format&fit=crop&w=600&h=400&q=80", category: "Mains" },
       { id: "c3", name: "Mixed Berry Crepe", description: "Strawberries, blueberries, and whipped cream", price: 9.99, image: "https://images.unsplash.com/photo-1484723091739-30a097e8f929?w=300&h=200&fit=crop", category: "Desserts", popular: true },
       { id: "c4", name: "French Hot Chocolate", description: "Rich, thick European-style hot chocolate", price: 4.99, image: "https://images.unsplash.com/photo-1542990253-0d0f5be5f0ed?w=300&h=200&fit=crop", category: "Drinks" },
     ],

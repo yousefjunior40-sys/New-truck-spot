@@ -1,7 +1,9 @@
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Check, ChefHat, Truck, Package, MapPin, Phone, ArrowLeft } from 'lucide-react';
+import { Check, ChefHat, Truck, Package, MapPin, Phone, ArrowLeft, ShoppingBag } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import WriteReviewModal from '@/components/WriteReviewModal';
 import { useApp } from '@/contexts/AppContext';
 import type { OrderStatus } from '@/types';
 
@@ -36,11 +38,63 @@ const STATUS_MESSAGES: Record<OrderStatus, { title: string; subtitle: string }> 
 
 const OrderTracking = () => {
   const { id } = useParams();
-  const { getOrder, getTruck, getUserById } = useApp();
+  const { getOrder, getTruck, getUserById, data } = useApp();
+  const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [timeLeft, setTimeLeft] = useState("");
+  const [percent, setPercent] = useState(0);
 
   const order = id ? getOrder(id) : undefined;
   const truck = order ? getTruck(order.truckId) : undefined;
   const driver = order?.assignedDriverId ? getUserById(order.assignedDriverId) : undefined;
+
+  const hasReview = order ? data.reviews.some((r) => r.orderId === order.id) : false;
+
+  useEffect(() => {
+    if (!order) return;
+
+    const updateTimer = () => {
+      if (['cancelled', 'delivered', 'pending'].includes(order.status)) {
+        setTimeLeft("");
+        setPercent(100);
+        return;
+      }
+      if (order.orderType === 'pickup' && order.status === 'ready') {
+        setTimeLeft("");
+        setPercent(100);
+        return;
+      }
+
+      const now = Date.now();
+      const elapsed = now - new Date(order.updatedAt).getTime();
+      const prepMs = (truck?.prepTime ?? 20) * 60 * 1000;
+
+      let duration = 0;
+      if (order.status === 'accepted') duration = 15000;
+      else if (order.status === 'preparing') duration = prepMs;
+      else if (order.status === 'ready') duration = 60000;
+      else if (order.status === 'out_for_delivery') duration = 180000;
+
+      if (duration > 0) {
+        const remaining = Math.max(0, duration - elapsed);
+        const mins = Math.floor(remaining / 60000);
+        const secs = Math.floor((remaining % 60000) / 1000);
+        
+        if (mins > 0) {
+          setTimeLeft(`${mins}m ${secs}s`);
+        } else {
+          setTimeLeft(`${secs}s`);
+        }
+        setPercent(Math.min(100, (elapsed / duration) * 100));
+      } else {
+        setTimeLeft("");
+        setPercent(100);
+      }
+    };
+
+    updateTimer();
+    const timer = setInterval(updateTimer, 1000);
+    return () => clearInterval(timer);
+  }, [order?.status, order?.updatedAt, order?.orderType, truck?.prepTime]);
 
   if (!order) {
     return (
@@ -55,9 +109,19 @@ const OrderTracking = () => {
     );
   }
 
-  const currentIndex = STATUS_INDEX[order.status];
+  const steps = order.orderType === 'pickup'
+    ? STATUS_STEPS.slice(0, 4).map(step => 
+        step.id === 'ready' ? { ...step, label: 'Ready for Pickup', emoji: '📦' } : step
+      )
+    : STATUS_STEPS;
+
+  const rawIndex = STATUS_INDEX[order.status];
+  const displayIndex = order.orderType === 'pickup' ? Math.min(rawIndex, 3) : rawIndex;
   const isCancelled = order.status === 'cancelled';
-  const msg = STATUS_MESSAGES[order.status];
+  
+  const msg = order.status === 'ready' && order.orderType === 'pickup'
+    ? { title: 'Ready for Pickup!', subtitle: 'Your food is fresh, hot, and waiting for you at the food truck.' }
+    : STATUS_MESSAGES[order.status];
 
   return (
     <div className="min-h-screen bg-background">
@@ -75,24 +139,24 @@ const OrderTracking = () => {
             <>
               {/* Stepper */}
               <div className="flex items-center justify-between mb-8 overflow-x-auto pb-2">
-                {STATUS_STEPS.map((step, i) => (
+                {steps.map((step, i) => (
                   <div key={step.id} className="flex flex-col items-center flex-1 relative min-w-0">
                     <div
                       className={`w-10 h-10 rounded-full flex items-center justify-center text-lg mb-2 transition-all duration-500 ${
-                        i <= currentIndex
+                        i <= displayIndex
                           ? 'bg-accent text-accent-foreground shadow-md scale-110'
                           : 'bg-muted text-muted-foreground'
                       }`}
                     >
                       {step.emoji}
                     </div>
-                    <span className={`text-[10px] font-medium text-center leading-tight ${i <= currentIndex ? 'text-foreground' : 'text-muted-foreground'}`}>
+                    <span className={`text-[10px] font-medium text-center leading-tight ${i <= displayIndex ? 'text-foreground' : 'text-muted-foreground'}`}>
                       {step.label}
                     </span>
-                    {i < STATUS_STEPS.length - 1 && (
+                    {i < steps.length - 1 && (
                       <div
                         className={`absolute top-5 left-[55%] w-[90%] h-0.5 transition-colors duration-500 ${
-                          i < currentIndex ? 'bg-accent' : 'bg-muted'
+                          i < displayIndex ? 'bg-accent' : 'bg-muted'
                         }`}
                       />
                     )}
@@ -101,12 +165,25 @@ const OrderTracking = () => {
               </div>
 
               {/* Status message */}
-              <div className="text-center p-5 bg-accent/5 rounded-xl">
-                <p className="text-3xl mb-2">{STATUS_STEPS[currentIndex]?.emoji ?? '📦'}</p>
+              <div className="text-center p-5 bg-accent/5 rounded-xl space-y-3">
+                <p className="text-3xl mb-1">{steps[displayIndex]?.emoji ?? '📦'}</p>
                 <h3 className="font-display font-bold text-lg">{msg.title}</h3>
-                <p className="text-sm text-muted-foreground mt-1">{msg.subtitle}</p>
-                {order.estimatedTime && order.status === 'preparing' && (
-                  <p className="text-xs text-muted-foreground mt-2">⏱ {order.estimatedTime}</p>
+                <p className="text-sm text-muted-foreground mt-0.5">{msg.subtitle}</p>
+                
+                {/* Auto-advancing Countdown & Progress Bar */}
+                {timeLeft && (
+                  <div className="mt-3 pt-2 space-y-2.5 border-t border-accent/10">
+                    <p className="text-xs text-muted-foreground font-semibold flex items-center justify-center gap-1">
+                      ⏱ Estimated Remaining: <span className="text-accent font-bold animate-pulse font-mono text-sm">{timeLeft}</span>
+                    </p>
+                    
+                    <div className="w-full max-w-xs mx-auto h-2 bg-muted rounded-full overflow-hidden">
+                      <div 
+                        className="h-full bg-accent rounded-full transition-all duration-1000 ease-linear"
+                        style={{ width: `${percent}%` }}
+                      />
+                    </div>
+                  </div>
                 )}
               </div>
             </>
@@ -159,15 +236,45 @@ const OrderTracking = () => {
           </div>
         )}
 
-        {/* Delivery address */}
-        <div className="bg-card rounded-xl shadow-soft p-4 flex items-start gap-3">
+        {/* Delivery address / Pickup location */}
+        <div className="bg-card rounded-xl shadow-soft p-4 mb-6 flex items-start gap-3 animate-fade-in">
           <MapPin className="h-5 w-5 text-accent flex-shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-medium">Delivery Address</p>
-            <p className="text-xs text-muted-foreground mt-0.5">{order.deliveryAddress}</p>
+            <p className="text-sm font-medium">
+              {order.orderType === 'pickup' ? 'Pickup Location' : 'Delivery Address'}
+            </p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {order.orderType === 'pickup' && truck
+                ? `${truck.name} - ${truck.address || truck.location}`
+                : order.deliveryAddress}
+            </p>
           </div>
         </div>
+
+        {/* Review Banner */}
+        {order.status === 'delivered' && (
+          <div className="bg-card rounded-xl shadow-soft p-5 border border-accent/20 bg-accent/5 flex items-center justify-between">
+            <div>
+              <h3 className="font-semibold text-sm">How was your meal?</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {hasReview ? "You left a review. Click to edit it." : "Share your feedback with others."}
+              </p>
+            </div>
+            <button
+              onClick={() => setReviewModalOpen(true)}
+              className="px-4 py-2 bg-accent text-accent-foreground text-xs font-semibold rounded-lg hover:bg-accent/90 transition-colors shadow-sm"
+            >
+              {hasReview ? "Edit Review" : "Write Review"}
+            </button>
+          </div>
+        )}
       </div>
+      <WriteReviewModal
+        orderId={order.id}
+        truckId={order.truckId}
+        isOpen={reviewModalOpen}
+        onClose={() => setReviewModalOpen(false)}
+      />
       <Footer />
     </div>
   );
